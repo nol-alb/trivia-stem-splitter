@@ -367,14 +367,6 @@
     font-family: Arial, sans-serif;
   }
   #done-dialog::backdrop { background: rgba(3, 6, 40, 0.75); }
-  #done-dialog h2 {
-    font-family: "Arial Black", Arial, sans-serif;
-    color: #ffcc00;
-    text-shadow: 2px 2px 0 #000;
-    text-align: center;
-    font-size: 1.6rem;
-    margin-bottom: 6px;
-  }
   .final-score { text-align: center; font-size: 1.05rem; color: #c8d2ff; margin-bottom: 14px; }
   .final-score b { display: block; font: 900 3rem "Arial Black", Arial, sans-serif; color: #ffcc00; text-shadow: 3px 3px 0 #000; }
   .name-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
@@ -413,8 +405,21 @@
     #board { grid-template-columns: 1fr; }
     /* "I'm done" moves from the header to the bottom of the page */
     #header-right .done-btn { display: none; }
-    #bottom-bar { display: block; padding: 4px 0 16px; }
-    #bottom-bar .done-btn { width: 100%; min-height: 56px; font-size: 1.15rem; }
+    /* Pinned to the bottom of the screen so it's always reachable */
+    #bottom-bar {
+      display: block;
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 10;
+      padding: 8px max(12px, env(safe-area-inset-right))
+               max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      background: rgba(10, 20, 96, 0.92);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      border-top: 3px solid #000;
+    }
+    #bottom-bar .done-btn { width: 100%; min-height: 52px; font-size: 1.15rem; }
+    body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
     #stop-btn, #reset-btn { font-size: 0.8rem; padding: 0.4em 0.6em; }
     #header-right { flex-direction: column; align-items: stretch; }
     #header-right #reset-btn { min-height: 32px; padding: 0.2em 0.5em; font-size: 0.7rem; }
@@ -440,7 +445,6 @@
 <div id="bottom-bar"><button class="done-btn" type="button">I'm Done Playing</button></div>
 
 <dialog id="done-dialog">
-  <h2>Nice playing!</h2>
   <div class="final-score">Final score <b id="final-score">0</b><span id="final-detail"></span></div>
   <form id="name-form">
     <div class="name-row">
