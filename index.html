@@ -352,7 +352,6 @@
     white-space: nowrap;
   }
   @media (hover: hover) { .done-btn:hover { background: #22d160; } }
-  #bottom-bar { display: none; }
 
   #done-dialog {
     margin: auto;
@@ -403,26 +402,21 @@
   /* Phones: one category per row */
   @media (max-width: 640px) {
     #board { grid-template-columns: 1fr; }
-    /* "I'm done" moves from the header to the bottom of the page */
-    #header-right .done-btn { display: none; }
-    /* Pinned to the bottom of the screen so it's always reachable */
-    #bottom-bar {
-      display: block;
-      position: fixed;
-      left: 0; right: 0; bottom: 0;
-      z-index: 10;
-      padding: 8px max(12px, env(safe-area-inset-right))
-               max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-      background: rgba(10, 20, 96, 0.92);
-      -webkit-backdrop-filter: blur(8px);
-      backdrop-filter: blur(8px);
-      border-top: 3px solid #000;
-    }
-    #bottom-bar .done-btn { width: 100%; min-height: 52px; font-size: 1.15rem; }
-    body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
     #stop-btn, #reset-btn { font-size: 0.8rem; padding: 0.4em 0.6em; }
-    #header-right { flex-direction: column; align-items: stretch; }
-    #header-right #reset-btn { min-height: 32px; padding: 0.2em 0.5em; font-size: 0.7rem; }
+    /* Score on top, "I'm Done" and Reset side by side underneath */
+    #header-right {
+      display: grid;
+      grid-template-columns: auto auto;
+      gap: 5px;
+    }
+    #score { grid-column: 1 / -1; }
+    #header-right .done-btn,
+    #header-right #reset-btn {
+      min-height: 34px;
+      padding: 0.2em 0.45em;
+      font-size: 0.72rem;
+      border-width: 2px;
+    }
     #score { text-align: center; font-size: 0.95rem; }
   }
 </style>
@@ -441,8 +435,6 @@
 
 <main id="board"></main>
 
-<!-- On phones the "I'm done" button sits at the bottom of the page -->
-<div id="bottom-bar"><button class="done-btn" type="button">I'm Done Playing</button></div>
 
 <dialog id="done-dialog">
   <div class="final-score">Final score <b id="final-score">0</b><span id="final-detail"></span></div>
