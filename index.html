@@ -2,12 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a1460">
 <title>NAME THAT STEM!</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   html, body { height: 100%; }
+  html { background: #050a3a; -webkit-text-size-adjust: 100%; }
+  button, input { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
   body {
     background: radial-gradient(ellipse at top, #1a2a9c 0%, #0a1460 55%, #050a3a 100%);
@@ -15,7 +18,10 @@
     font-family: "Arial Black", "Helvetica Neue", Arial, sans-serif;
     display: flex;
     flex-direction: column;
-    padding: 1.5vh 1.5vw;
+    height: 100vh;
+    height: 100dvh;
+    padding: max(1.5vh, env(safe-area-inset-top)) max(1.5vw, env(safe-area-inset-right))
+             max(1.5vh, env(safe-area-inset-bottom)) max(1.5vw, env(safe-area-inset-left));
     gap: 1.5vh;
     overflow: hidden;
   }
@@ -45,7 +51,7 @@
     font: bold 0.9rem Arial, sans-serif;
     cursor: pointer;
   }
-  #stop-btn:hover { background: #2a3bb0; color: #fff; }
+  @media (hover: hover) { #stop-btn:hover { background: #2a3bb0; color: #fff; } }
   #stop-btn.playing { background: #ffcc00; color: #0a137a; border-color: #000; }
 
   .selected { cursor: pointer; }
@@ -81,7 +87,7 @@
     font: bold 0.9rem Arial, sans-serif;
     cursor: pointer;
   }
-  #reset-btn:hover { background: #2a3bb0; color: #fff; }
+  @media (hover: hover) { #reset-btn:hover { background: #2a3bb0; color: #fff; } }
 
   #board {
     flex: 1;
@@ -152,7 +158,10 @@
     cursor: pointer;
     transition: transform 0.08s, background 0.2s;
   }
-  .stem-btn:hover:not(:disabled) { background: #2a48ff; transform: scale(1.02); }
+  @media (hover: hover) {
+    .stem-btn:hover:not(:disabled) { background: #2a48ff; transform: scale(1.02); }
+    .song-box:hover:not(:disabled) { background: #e6ecff; }
+  }
   .stem-btn:active:not(:disabled) { transform: scale(0.98); }
 
   .stem-btn:disabled {
@@ -185,7 +194,6 @@
     align-items: center;
     justify-content: center;
   }
-  .song-box:hover:not(:disabled) { background: #e6ecff; }
   /* Locked until a clip of the current song has been played. */
   .song-box:disabled:not(.checked) { opacity: 0.35; cursor: not-allowed; }
   .song-box.checked {
@@ -227,6 +235,77 @@
     font-size: clamp(1.3rem, 4vh, 2.6rem);
     transform: rotate(-6deg);
     box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+  }
+
+  /* ================= RESPONSIVE: tablets, phones, short screens =================
+   * The one-screen board above is for laptops/projectors. On smaller or short
+   * screens the page scrolls instead, with fixed touch-friendly sizes. */
+  @media (max-width: 1000px), (max-height: 600px) {
+    html, body { height: auto; }
+    body {
+      height: auto;
+      min-height: 100dvh;
+      overflow: visible;
+      padding-top: 0;
+      gap: 12px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 calc(-1 * max(1.5vw, env(safe-area-inset-left)));
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+               10px max(12px, env(safe-area-inset-left));
+      background: rgba(10, 20, 96, 0.92);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      border-bottom: 3px solid #000;
+    }
+    h1 { order: 1; font-size: clamp(1.2rem, 5.5vw, 2.4rem); text-shadow: 3px 3px 0 #000; text-align: center; }
+    #stop-btn, #reset-btn {
+      position: static;
+      flex: none;
+      min-height: 44px;
+      padding: 0.4em 0.8em;
+      font-size: 0.85rem;
+    }
+    #stop-btn { order: 0; }
+    #reset-btn { order: 2; }
+
+    #board {
+      flex: none;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      padding-bottom: 12px;
+    }
+    .category { gap: 10px; padding: 12px; }
+    .category h2 { min-height: 0; font-size: 1.15rem; padding: 10px 8px; }
+    .selected { font-size: 1.2rem; padding: 6px 4px; }
+    .selected small { font-size: 0.8rem; }
+    .guess { font-size: 16px; padding: 10px; } /* 16px stops iOS zooming in */
+
+    /* Point buttons in one row: 1x 2x 3x 4x */
+    .stems {
+      flex: none;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .stem-btn { height: 64px; font-size: 1.7rem; text-shadow: 2px 2px 0 #000; }
+
+    .songs { gap: 6px; }
+    .song-box { aspect-ratio: auto; max-height: none; height: 48px; font-size: 1.6rem; }
+    .remaining { font-size: 0.95rem; }
+    .complete-banner span { font-size: 1.5rem; padding: 12px 16px; }
+  }
+
+  /* Phones: one category per row */
+  @media (max-width: 640px) {
+    #board { grid-template-columns: 1fr; }
+    #stop-btn, #reset-btn { font-size: 0.8rem; padding: 0.4em 0.6em; }
   }
 </style>
 </head>
