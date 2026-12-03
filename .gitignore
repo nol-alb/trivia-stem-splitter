@@ -1,0 +1,4 @@
+# Original stems (1.1 GB). The site only needs mixes/, built from these by build_songs.py.
+Trivia/
+.DS_Store
+_test*.html

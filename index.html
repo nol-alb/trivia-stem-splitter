@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NAME THAT STEM!</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { height: 100%; }
+
+  body {
+    background: radial-gradient(ellipse at top, #1a2a9c 0%, #0a1460 55%, #050a3a 100%);
+    color: #fff;
+    font-family: "Arial Black", "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    padding: 1.5vh 1.5vw;
+    gap: 1.5vh;
+    overflow: hidden;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 6vh, 4.5rem);
+    color: #ffcc00;
+    letter-spacing: 0.06em;
+    text-shadow: 4px 4px 0 #000;
+  }
+
+  #stop-btn {
+    position: absolute;
+    left: 0;
+    background: transparent;
+    color: #9fb0ff;
+    border: 2px solid #4a5bd0;
+    border-radius: 8px;
+    padding: 0.5em 1em;
+    font: bold 0.9rem Arial, sans-serif;
+    cursor: pointer;
+  }
+  #stop-btn:hover { background: #2a3bb0; color: #fff; }
+  #stop-btn.playing { background: #ffcc00; color: #0a137a; border-color: #000; }
+
+  .selected { cursor: pointer; }
+  .selected small {
+    display: block;
+    font: bold clamp(0.7rem, 1.6vh, 1rem) Arial, sans-serif;
+    color: #9fb0ff;
+  }
+  .selected.playing { background: #13206e; box-shadow: 0 0 0 3px #ffcc00 inset; }
+
+  .guess {
+    width: 100%;
+    font: bold clamp(0.9rem, 2.4vh, 1.5rem) Arial, sans-serif;
+    text-align: center;
+    padding: 0.6vh 0.5vw;
+    border: 3px solid #000;
+    border-radius: 6px;
+    background: #fff;
+    color: #0a137a;
+    outline: none;
+  }
+  .guess:focus { box-shadow: 0 0 0 3px #ffcc00; }
+  .guess.correct { background: #d9ffe3; border-color: #1db954; }
+
+  #reset-btn {
+    position: absolute;
+    right: 0;
+    background: transparent;
+    color: #9fb0ff;
+    border: 2px solid #4a5bd0;
+    border-radius: 8px;
+    padding: 0.5em 1em;
+    font: bold 0.9rem Arial, sans-serif;
+    cursor: pointer;
+  }
+  #reset-btn:hover { background: #2a3bb0; color: #fff; }
+
+  #board {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.2vw;
+    min-height: 0;
+  }
+
+  .category {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2vh;
+    background: #0d1a7a;
+    border: 4px solid #000;
+    border-radius: 10px;
+    padding: 1.2vh 1vw;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+    min-height: 0;
+    position: relative;
+  }
+
+  .category h2 {
+    background: #0a137a;
+    border: 3px solid #000;
+    border-radius: 6px;
+    min-height: 11vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: clamp(1rem, 3vh, 2rem);
+    text-transform: uppercase;
+    line-height: 1.15;
+    padding: 0.5vh 0.5vw;
+    text-shadow: 2px 2px 0 #000;
+  }
+
+  .selected {
+    text-align: center;
+    font-size: clamp(1rem, 3.2vh, 2.2rem);
+    color: #c8d2ff;
+    background: #050a3a;
+    border: 3px solid #000;
+    border-radius: 6px;
+    padding: 0.6vh 0;
+  }
+  .selected b { color: #ffcc00; text-shadow: 2px 2px 0 #000; }
+
+  .stems {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1vh;
+    min-height: 0;
+  }
+
+  .stem-btn {
+    flex: 1;
+    min-height: 0;
+    background: #1530d0;
+    color: #ffcc00;
+    border: 3px solid #000;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: clamp(2rem, 7vh, 5rem);
+    text-shadow: 3px 3px 0 #000;
+    cursor: pointer;
+    transition: transform 0.08s, background 0.2s;
+  }
+  .stem-btn:hover:not(:disabled) { background: #2a48ff; transform: scale(1.02); }
+  .stem-btn:active:not(:disabled) { transform: scale(0.98); }
+
+  .stem-btn:disabled {
+    background: #2b2f45;
+    color: #555a70;
+    text-shadow: none;
+    text-decoration: line-through;
+    cursor: default;
+  }
+
+  .songs {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5vw;
+  }
+
+  .song-box {
+    flex: 1;
+    aspect-ratio: 1;
+    max-height: 8vh;
+    background: #fff;
+    border: 3px solid #000;
+    border-radius: 8px;
+    font-size: clamp(1.5rem, 5vh, 3.5rem);
+    line-height: 1;
+    color: #1db954;
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .song-box:hover:not(:disabled) { background: #e6ecff; }
+  /* Locked until a clip of the current song has been played. */
+  .song-box:disabled:not(.checked) { opacity: 0.35; cursor: not-allowed; }
+  .song-box.checked {
+    background: #d9ffe3;
+    border-color: #1db954;
+    cursor: default;
+  }
+
+  .remaining {
+    text-align: center;
+    font-family: Arial, sans-serif;
+    font-weight: bold;
+    font-size: clamp(0.9rem, 2.2vh, 1.4rem);
+    color: #c8d2ff;
+  }
+
+  /* Completed category */
+  .category.complete .stems,
+  .category.complete .songs,
+  .category.complete .guess,
+  .category.complete .remaining { opacity: 0.25; pointer-events: none; }
+
+  .complete-banner {
+    display: none;
+    position: absolute;
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    pointer-events: none;
+  }
+  .category.complete .complete-banner { display: flex; }
+  .complete-banner span {
+    background: #ffcc00;
+    color: #0a137a;
+    border: 4px solid #000;
+    border-radius: 10px;
+    padding: 1.5vh 1vw;
+    font-size: clamp(1.3rem, 4vh, 2.6rem);
+    transform: rotate(-6deg);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <button id="stop-btn" type="button" title="Stop audio (Esc)">■ Stop</button>
+  <h1>NAME THAT STEM!</h1>
+  <button id="reset-btn" type="button">Reset Game</button>
+</header>
+
+<main id="board"></main>
+
+<!-- Song list, generated from the Trivia/ folder by build_songs.py -->
+<script src="songs.js"></script>
+<script>
+  /* =====================================================================
+   * ===================  CONFIGURATION — EDIT BELOW  ====================
+   * ===================================================================== */
+
+  // -------------------------------------------------------------------
+  // !!! EDIT POINT VALUES HERE !!!
+  // One value per stem button, shown top to bottom in each category.
+  // -------------------------------------------------------------------
+  const POINT_VALUES = ["1x", "2x", "3x", "4x"];
+  // -------------------------------------------------------------------
+  // !!! END OF POINT VALUES !!!
+  // -------------------------------------------------------------------
+
+  // Category names, shown left to right.
+  const CATEGORIES = [
+    "I Swear You've Danced to This",
+    "Pop Bangers",
+    "For You Page",
+    "Movie Songs",
+  ];
+
+  // Number of songs (checkboxes) per category.
+  const SONGS_PER_CATEGORY = 5;
+
+  // -------------------------------------------------------------------
+  // !!! EDIT ANSWERS HERE !!!
+  // Accepted answers for each song, keyed by its folder name in Trivia/.
+  // The first entry is the title shown when the song is revealed.
+  // Typed guesses are fuzzy-matched (case, punctuation, spacing, a leading
+  // "the" and small typos are ignored). A song missing here is matched
+  // against its folder name.
+  // -------------------------------------------------------------------
+  const ANSWERS = {
+    // I Swear You've Danced to This
+    "Dancing Queen":  ["Dancing Queen"],
+    "On The Floor":   ["On The Floor"],
+    "Rock That Body": ["Rock That Body"],
+    "UptownFunk":     ["Uptown Funk"],
+    "APT":            ["APT.", "Apartment"],
+    // Pop Bangers
+    "LastEpisode":    ["The Next Episode"],
+    "Actor - JokerXue": ["Actor", "演员", "Yan Yuan"],
+    "Regular Friends David Tao": ["Regular Friends", "普通朋友", "Pu Tong Peng You", "Ordinary Friends"],
+    "Where is My Husband": ["Where Is My Husband"],
+    "onethatgotaway": ["The One That Got Away"],
+    // For You Page
+    "Die with A Smile": ["Die With A Smile"],
+    "End Of Beginning": ["End of Beginning"],
+    "Man I Need":     ["Man I Need"],
+    "SaySo":          ["Say So"],
+    "Yi Jian mei":    ["Yi Jian Mei", "一翦梅", "Xue Hua Piao Piao"],
+    // Movie Songs (the movie's name is accepted too)
+    "Chamak Challo":  ["Chamak Challo", "Ra.One"],
+    "Golden":         ["Golden", "KPop Demon Hunters"],
+    "Pirates":        ["Pirates of the Caribbean", "He's a Pirate"],
+    "Tere-Bina":      ["Tere Bina", "Guru"],
+    "Test Drive":     ["Test Drive", "How to Train Your Dragon"],
+  };
+  // -------------------------------------------------------------------
+  // !!! END OF ANSWERS !!!
+  // -------------------------------------------------------------------
+
+  /* =====================================================================
+   * ================  END CONFIGURATION — GAME LOGIC  ===================
+   * ===================================================================== */
+
+  const board = document.getElementById("board");
+  const stopBtn = document.getElementById("stop-btn");
+
+  /* ---------------------------- AUDIO ---------------------------- */
+
+  // Songs for a category, matched to its folder in Trivia/ ignoring case.
+  function songsFor(categoryName) {
+    const all = window.SONGS || {};
+    const key = Object.keys(all).find(
+      (k) => k.trim().toLowerCase() === categoryName.trim().toLowerCase()
+    );
+    if (!key) console.warn("No Trivia folder found for category:", categoryName);
+    return key ? all[key] : [];
+  }
+
+  // Shuffled copy of a list (Fisher–Yates).
+  function shuffle(list) {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // Each level (1x–4x) is pre-mixed into one file by build_songs.py, so a
+  // single player is used and the stems can never drift out of sync.
+  const player = new Audio();
+  player.preload = "auto";
+  const preloader = new Audio(); // warms the cache for upcoming clips
+  preloader.preload = "auto";
+  const preloadQueue = [];
+  function preload(song) {
+    if (!song) return;
+    // 4x is played first, so load it first.
+    song.levels.slice().reverse().forEach((l) => preloadQueue.push(l.file));
+    if (song.full) preloadQueue.push(song.full);
+    if (preloader.paused && !preloader.dataset.busy) nextPreload();
+  }
+  function nextPreload() {
+    const f = preloadQueue.shift();
+    if (!f) { delete preloader.dataset.busy; return; }
+    preloader.dataset.busy = "1";
+    preloader.src = encodeURI(f);
+  }
+  preloader.addEventListener("canplaythrough", nextPreload);
+  preloader.addEventListener("error", nextPreload);
+
+  let onStop = null; // UI callback for the category that is playing
+
+  function stopAudio() {
+    player.pause();
+    stopBtn.classList.remove("playing");
+    if (onStop) { const cb = onStop; onStop = null; cb(); }
+  }
+
+  function playFile(path, stopCallback) {
+    stopAudio();
+    onStop = stopCallback;
+    stopBtn.classList.add("playing");
+    player.src = encodeURI(path);
+    player.currentTime = 0;
+    player.play().catch((e) => {
+      if (e.name !== "AbortError") console.error("Playback failed:", path, e);
+    });
+  }
+  player.addEventListener("ended", stopAudio);
+
+  stopBtn.addEventListener("click", stopAudio);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") stopAudio(); });
+
+  /* ---------------------------- MATCHING ---------------------------- */
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+  }
+
+  function answersFor(song) {
+    return ANSWERS[song.name] || [song.name];
+  }
+
+  // Lowercase, strip accents/punctuation/spaces and a leading "the".
+  function normalize(s) {
+    return s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()
+      .replace(/^\s*the\s+/, "")
+      .replace(/[^\p{L}\p{N}]/gu, "");
+  }
+
+  function editDistance(a, b) {
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i];
+      for (let j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1,
+          prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+
+  // True if the guess is close enough to any accepted answer: about one
+  // typo per four letters, or the full title typed with extra words
+  // around it (e.g. "die with a smile by lady gaga").
+  function isMatch(guess, song) {
+    const g = normalize(guess);
+    if (!g) return false;
+    return answersFor(song).some((answer) => {
+      const a = normalize(answer);
+      if (!a) return false;
+      if (g === a) return true;
+      if (a.length >= 4 && g.includes(a)) return true;
+      return editDistance(g, a) <= Math.floor(a.length / 4);
+    });
+  }
+
+  /* -------------------------- CATEGORIES -------------------------- */
+
+  function buildCategory(name) {
+    // Songs are played in a random order; each check mark moves to the next.
+    let songOrder = shuffle(songsFor(name));
+    const currentSong = () => {
+      const done = songBoxes.filter((b) => b.classList.contains("checked")).length;
+      return songOrder[done] || null;
+    };
+    let currentIndex = null; // point value index last played for this song
+    let played = false;      // has any clip of the current song been played?
+
+    const col = document.createElement("section");
+    col.className = "category";
+
+    const title = document.createElement("h2");
+    title.textContent = name;
+    col.appendChild(title);
+
+    // Shows the point value picked for the current song.
+    const selected = document.createElement("div");
+    selected.className = "selected";
+    col.appendChild(selected);
+
+    // Type the song's title here; the checkmark unlocks on a fuzzy match.
+    const guess = document.createElement("input");
+    guess.type = "text";
+    guess.className = "guess";
+    guess.placeholder = "Type the song name…";
+    guess.autocomplete = "off";
+    guess.spellcheck = false;
+    col.appendChild(guess);
+    const guessMatches = () => {
+      const song = currentSong();
+      return !!song && isMatch(guess.value, song);
+    };
+    guess.addEventListener("input", () => update());
+    // Enter checks the song off when the box is unlocked.
+    guess.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      const box = songBoxes.find((b) => !b.classList.contains("checked"));
+      if (box && !box.disabled) box.click();
+    });
+    function setSelected(value, stemNames) {
+      selected.innerHTML = "Selected: <b>" + (value || "—") + "</b>" +
+        (stemNames ? "<small>♪ " + stemNames.join(" + ") + "</small>" : "");
+    }
+    setSelected(null);
+
+    // Play the stems for a point value index on the current song.
+    function playLevel(index) {
+      const song = currentSong();
+      if (!song) { setSelected(POINT_VALUES[index]); return; }
+      const level = song.levels[index];
+      currentIndex = index;
+      played = true;
+      update(); // unlock the checkmarks
+      setSelected(POINT_VALUES[index], level.stems);
+      selected.title = "Click to replay";
+      playFile(level.file, () => selected.classList.remove("playing"));
+      selected.classList.add("playing");
+    }
+    // Click the "Selected" box to replay (or stop) the current clip.
+    selected.addEventListener("click", () => {
+      if (selected.classList.contains("playing")) stopAudio();
+      else if (currentIndex !== null) playLevel(currentIndex);
+    });
+
+    const stems = document.createElement("div");
+    stems.className = "stems";
+    const stemButtons = POINT_VALUES.map((value, index) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "stem-btn";
+      btn.textContent = value;
+      // Clicking a button greys out it AND every button below it.
+      btn.addEventListener("click", () => {
+        stemButtons.slice(index).forEach((b) => { b.disabled = true; });
+        playLevel(index);
+      });
+      stems.appendChild(btn);
+      return btn;
+    });
+    col.appendChild(stems);
+
+    const songs = document.createElement("div");
+    songs.className = "songs";
+    const remaining = document.createElement("div");
+    remaining.className = "remaining";
+
+    const songBoxes = [];
+    for (let i = 0; i < SONGS_PER_CATEGORY; i++) {
+      const box = document.createElement("button");
+      box.type = "button";
+      box.className = "song-box";
+      box.title = "Song " + (i + 1);
+      box.addEventListener("click", () => {
+        if (box.classList.contains("checked")) return; // completed songs stay checked
+        const guessed = currentSong();
+        box.classList.add("checked");
+        box.textContent = "✔";
+        stemButtons.forEach((b) => { b.disabled = false; }); // ready for next song
+        currentIndex = null;
+        played = false; // lock the checkmarks until the next song is played
+        guess.value = "";
+        update();
+        preload(currentSong());
+        // Reveal: play the whole mix of the song that was just guessed.
+        if (guessed && guessed.full) {
+          selected.innerHTML = "<b>" + escapeHtml(answersFor(guessed)[0]) +
+            "</b><small>♪ full song · click to stop</small>";
+          selected.title = "Click to stop";
+          playFile(guessed.full, () => {
+            selected.classList.remove("playing");
+            setSelected(null);
+          });
+          selected.classList.add("playing");
+        } else {
+          stopAudio();
+          setSelected(null);
+        }
+      });
+      songs.appendChild(box);
+      songBoxes.push(box);
+    }
+    col.appendChild(songs);
+    col.appendChild(remaining);
+
+    const banner = document.createElement("div");
+    banner.className = "complete-banner";
+    banner.innerHTML = "<span>Category Complete!</span>";
+    col.appendChild(banner);
+
+    function update() {
+      const left = songBoxes.filter((b) => !b.classList.contains("checked")).length;
+      remaining.textContent = left + (left === 1 ? " song" : " songs") + " left";
+      const done = left === 0;
+      col.classList.toggle("complete", done);
+      stemButtons.forEach((b) => { if (done) b.disabled = true; });
+      // Only the next box in order can be checked, and only after a clip
+      // has been played and the typed name matches the song.
+      const matched = !done && guessMatches();
+      guess.classList.toggle("correct", played && matched);
+      guess.disabled = done;
+      const next = songBoxes.findIndex((b) => !b.classList.contains("checked"));
+      songBoxes.forEach((b, i) => {
+        b.disabled = done || !played || !matched || i !== next;
+        b.title = i !== next ? "" :
+          !played ? "Play a clip of this song first" :
+          !matched ? "Type the song name first" : "";
+      });
+    }
+
+    function reset() {
+      songOrder = shuffle(songsFor(name));
+      currentIndex = null;
+      played = false;
+      guess.value = "";
+      setSelected(null);
+      stemButtons.forEach((b) => { b.disabled = false; });
+      songBoxes.forEach((b) => {
+        b.classList.remove("checked");
+        b.textContent = "";
+        b.disabled = false;
+      });
+      update();
+      preload(currentSong());
+    }
+
+    update();
+    preload(currentSong());
+    board.appendChild(col);
+    return { reset };
+  }
+
+  const categories = CATEGORIES.map(buildCategory);
+
+  document.getElementById("reset-btn").addEventListener("click", () => {
+    if (confirm("Reset the whole game? All stems and songs will be cleared.")) {
+      stopAudio();
+      categories.forEach((c) => c.reset());
+    }
+  });
+</script>
+</body>
+</html>
