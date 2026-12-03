@@ -609,7 +609,12 @@
       const song = currentSong();
       return !!song && isMatch(guess.value, song);
     };
-    guess.addEventListener("input", () => update());
+    // Auto-enter: as soon as the typed name matches (and a clip has been
+    // played), the song is checked off; no need to click or press Enter.
+    guess.addEventListener("input", () => {
+      update();
+      if (played && guessMatches()) finishSong(true);
+    });
     // Enter checks the song off when the box is unlocked.
     guess.addEventListener("keydown", (e) => {
       if (e.key !== "Enter") return;
