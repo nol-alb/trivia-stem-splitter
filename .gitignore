@@ -2,3 +2,6 @@
 Trivia/
 .DS_Store
 _test*.html
+
+# Personal hosting notes (kept local)
+HOSTING.md
